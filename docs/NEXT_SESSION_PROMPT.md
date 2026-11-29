@@ -1,10 +1,10 @@
 # Telenetis — Next Session Prompt
 
-> **Екосистемний канон (2026-11-17):** [`../../GSV/docs/gsv/GSV_ECOSYSTEM_SYMBIOSIS.md`](../../GSV/docs/gsv/GSV_ECOSYSTEM_SYMBIOSIS.md). Telenetis — commutation-плагін; глобальні правила — GSV `AGENTS.md` · `GSV_AGI_PATH.md`. Живий стан: `:9800` live; HEAD `7efad09`; wiring `ok`. Доповнено вказівником, не переписано.
+> **Екосистемний канон (2026-11-17):** [`../../GSV/docs/gsv/GSV_ECOSYSTEM_SYMBIOSIS.md`](../../GSV/docs/gsv/GSV_ECOSYSTEM_SYMBIOSIS.md). Telenetis — commutation-плагін; глобальні правила — GSV `AGENTS.md` · `GSV_AGI_PATH.md`. Живий стан 2026-11-29: `:9800` **down** (fail-open; рестарт — owner-рішення), HEAD `5a72f31`, wiring `ok`, CI `.github/workflows/ci.yml` додано. Доповнено вказівником, не переписано.
 
 **Owner product pick: telenetis** (next `agi` in the GSV window skips AskQuestion).
 
-0. Keep-live GSV `:9999` + this `:9800`. Redmi 9 = Wi-Fi debug rabbit.
+0. Keep-live GSV `:9999` (up) + цей `:9800` (зараз down, fail-open — не піднімати без owner go). Redmi 9 = Wi-Fi debug rabbit.
    Host ADB: `S:/rust/GSV/target/adb/platform-tools/adb.exe` (`adb devices` is
    empty until pair). Owner: Developer → Wireless debugging → pair by code →
    send IP:port + 6 digits. Then `adb pair` + `adb connect` → screenshots / taps
