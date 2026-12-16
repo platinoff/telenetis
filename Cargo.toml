@@ -6,9 +6,16 @@ description = "Telegram Mini App + Bot for GSV Godfather channel coordination"
 
 [workspace]
 
+[features]
+default = []
+# Topcoat UI shell (2026-12-16): optional server-rendered UI, default off.
+topcoat-ui = ["dep:topcoat"]
+
 [dependencies]
 tokio = { version = "1", features = ["full"] }
 axum = { version = "0.8", features = ["ws"] }
+# Pinned exactly: Topcoat is 0.x experimental.
+topcoat = { version = "=0.12.1", optional = true, features = ["tower"] }
 tower-http = { version = "0.7", features = ["cors", "trace", "limit"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

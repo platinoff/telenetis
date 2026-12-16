@@ -14,6 +14,9 @@ pub mod torrent;
 pub mod vendor;
 pub mod webgpu;
 
+#[cfg(feature = "topcoat-ui")]
+pub mod topcoat_ui;
+
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/", get(dashboard))

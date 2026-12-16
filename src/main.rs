@@ -114,14 +114,25 @@ async fn main() {
 
     tracing::info!("Telenetis starting on port {}", config.port);
     // ConnectInfo feeds the proxy POST gate (direct peer address).
-    let svc = app.into_make_service_with_connect_info::<std::net::SocketAddr>();
-    axum::serve(listener, svc)
-        .with_graceful_shutdown(async {
-            tokio::signal::ctrl_c()
-                .await
-                .expect("failed to listen for ctrl+c");
-            tracing::info!("Shutting down telenetis");
-        })
-        .await
-        .expect("server error");
+    #[cfg(feature = "topcoat-ui")]
+    {
+        // Topcoat outer; the axum app is mounted inside and RemoteAddr is
+        // bridged to ConnectInfo for the proxy gate.
+        topcoat::serve(listener, telenetis::ui::topcoat_ui::topcoat_router(app))
+            .await
+            .expect("server error");
+    }
+    #[cfg(not(feature = "topcoat-ui"))]
+    {
+        let svc = app.into_make_service_with_connect_info::<std::net::SocketAddr>();
+        axum::serve(listener, svc)
+            .with_graceful_shutdown(async {
+                tokio::signal::ctrl_c()
+                    .await
+                    .expect("failed to listen for ctrl+c");
+                tracing::info!("Shutting down telenetis");
+            })
+            .await
+            .expect("server error");
+    }
 }
