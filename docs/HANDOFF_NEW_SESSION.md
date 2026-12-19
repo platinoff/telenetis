@@ -1,6 +1,13 @@
 # Telenetis — HANDOFF (new session)
 
 
+## Банда захисту 2026-12-19 (Muse Linux): deny.toml + cargo-deny у гейті
+- Додано `deny.toml` за зразком GSV: `[graph]` обидва shipping-графи (`x86_64-pc-windows-gnu` native-tls/schannel, `x86_64-unknown-linux-gnu` rustls+aws-lc, all-features off); `[licenses]` allow тільки реально присутні (MIT, Apache-2.0, BSD-3-Clause, ISC, BSL-1.0, Unlicense, Unicode-3.0; BSD-2/CC0/MIT-0 — лише OR-альтернативи до MIT/Apache, окремо не дозволені); `[bans]` `multiple-versions = "warn"` + бан `openssl`/`openssl-sys` на обох графах (tripwire: openssl уже виведений per-target TLS-сплітом; `openssl-probe` у linux-графі — не openssl, не забанений); `[advisories]` видимі, блокінг лишається за rustsec/OSV радаром (канон GSV).
+- **Ліцензія — рішення власника, досі відкрите:** LICENSE не вигадували й не додавали. Власний крейт без `license` оброблено чесно: `publish = false` у Cargo.toml (app, на crates.io не публікується) + `[licenses.private] ignore = true` у deny.toml з коментарем — ignore покриває тільки unpublished workspace-крейт, усі залежності перевіряються. Власник обере ліцензію → додати LICENSE + `license`, прибрати `publish = false` і private-ignore одним коммітом.
+- Гейт однією командою `cargo xtask gate` (Linux, `RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`): **PASS 24.9с** — fmt PASS, clippy PASS, тести **333/0** (317 lib + 16 інтеграційних), **deny PASS обидва графи** (`licenses ok, bans ok`, більше не SKIP). Warnings deny: 7 duplicate-пар на граф (base64, block-buffer, cpufeatures, crypto-common, digest, syn, tower-http — warn за каноном) + 1 `license-not-encountered` ISC на windows-графі (ISC тільки linux rustls-стек). Окремо вручну: `check advisories` — `advisories ok` обидва графи.
+- SubQ на Windows: для deny-кроку потрібен встановлений cargo-deny (`cargo install cargo-deny`), інакше гейт чесно напише SKIP замість PASS. Windows-код цією бандою не чіпався; `rust-toolchain.toml` дослівний.
+- Стан гілок на старті банди: remote `main` `1f4f7db` (не пішов вперед, мердж не потрібен), remote `linux-port` `2a68c96`, SubQ ще не мерджив.
+
 ## Dep-health банда 2026-12-18 (Muse Linux): chrono → jiff
 - `chrono 0.4` + `chrono-tz 0.10` замінено на `jiff 1` (serde); chrono повністю зник із Cargo.lock (RUSTSEC-2026-0543/0555 закрито). `DateTime<Utc>` → `jiff::Timestamp`, `roles/tz.rs` → `jiff::tz::TimeZone`. Wire: RFC3339, `Z` замість `+00:00` (парситься обома).
 - Гейт Linux: fmt чисто, clippy `-D warnings` 0, тести 333/0 (317 lib + 16 інтеграційних).
@@ -84,10 +91,11 @@ git push origin main && git branch -d linux-port && git push origin --delete lin
 - **Gate automation (2026-12-18, linux-port)**: `cargo xtask gate` (alias in
   `.cargo/config.toml` → `run --bin telenetis_xtask --`, std-only
   `src/bin/telenetis_xtask.rs`). Steps: `fmt --all -- --check` →
-  `clippy --all-targets` → `test` → deny (SKIP: no `deny.toml` in this
-  project yet; when one lands, per-graph `licenses bans` runs
-  automatically, SKIP if cargo-deny is missing). Per-step timing,
+  `clippy --all-targets` → `test` → deny (per-graph `licenses bans`
+  over `deny.toml` `[graph]` targets, added 2026-12-19; SKIP only if
+  cargo-deny itself is not installed). Per-step timing,
   PASS/FAIL summary, non-zero exit on any failure. No loc-audit in this
   project — not invented. SubQ on Windows (MSYS2 bash):
   `unset RUSTUP_TOOLCHAIN`, `cd /s/rust/telenetis`, `cargo xtask gate`.
-  Linux verification 2026-12-18: gate PASS (333 tests passed).
+  Linux verification 2026-12-19: gate PASS in 24.9s (333 tests passed,
+  deny PASS on both graphs).

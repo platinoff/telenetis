@@ -3,6 +3,10 @@ name = "telenetis"
 version = "0.2.0"
 edition = "2021"
 description = "Telegram Mini App + Bot for GSV Godfather channel coordination"
+# No license declared yet — that is an owner decision (see deny.toml
+# [licenses.private]). App crate, not published to crates.io meanwhile;
+# drop this line together with adding LICENSE + `license` once decided.
+publish = false
 
 [workspace]
 
