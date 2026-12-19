@@ -479,7 +479,7 @@ async fn handle_flows(state: &AppState) -> String {
 
     let mut lines: Vec<String> = vec!["*Recent Flows*".to_string(), "".to_string()];
     for f in &flows {
-        let ts = f.ts.format("%H:%M:%S");
+        let ts = f.ts.strftime("%H:%M:%S");
         lines.push(format!("`{ts}` [{}] {}", f.jail_id, f.detail));
     }
 
@@ -1017,7 +1017,7 @@ mod tests {
                 agent: "orchestrator".to_string(),
                 rank: 3,
                 status: crate::state::WorkerStatus::Ready,
-                last_heartbeat: chrono::Utc::now(),
+                last_heartbeat: jiff::Timestamp::now(),
                 timezone: "UTC".to_string(),
             })
             .await;
@@ -1030,7 +1030,7 @@ mod tests {
                 agent: "coder".to_string(),
                 rank: 8,
                 status: crate::state::WorkerStatus::Busy,
-                last_heartbeat: chrono::Utc::now(),
+                last_heartbeat: jiff::Timestamp::now(),
                 timezone: "UTC".to_string(),
             })
             .await;

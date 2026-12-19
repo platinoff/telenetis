@@ -1,5 +1,5 @@
 use crate::state::BusEnvelope;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde_json::Value;
 
 #[derive(Debug, serde::Deserialize)]
@@ -21,8 +21,8 @@ pub fn parse_bus_envelope(json_str: &str) -> Result<BusEnvelope, serde_json::Err
         from: raw.from.unwrap_or_default(),
         ts: raw
             .ts
-            .and_then(|s| s.parse::<DateTime<Utc>>().ok())
-            .unwrap_or_else(Utc::now),
+            .and_then(|s| s.parse::<Timestamp>().ok())
+            .unwrap_or_else(Timestamp::now),
         data: raw.data,
     })
 }
@@ -33,7 +33,7 @@ pub fn format_bus_envelope(env: &BusEnvelope) -> String {
         "kind": env.kind,
         "body": env.body,
         "from": env.from,
-        "ts": env.ts.to_rfc3339(),
+        "ts": env.ts.to_string(),
         "data": env.data,
     })
     .to_string()
@@ -42,7 +42,6 @@ pub fn format_bus_envelope(env: &BusEnvelope) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Utc;
 
     #[test]
     fn parse_presence_envelope() {
@@ -69,7 +68,7 @@ mod tests {
             kind: "bus".to_string(),
             body: "test body".to_string(),
             from: "jail-01".to_string(),
-            ts: Utc::now(),
+            ts: Timestamp::now(),
             data: None,
         };
         let s = format_bus_envelope(&env);

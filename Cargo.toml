@@ -19,10 +19,9 @@ topcoat = { version = "=0.12.1", optional = true, features = ["tower"] }
 tower-http = { version = "0.7", features = ["cors", "trace", "limit"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.13", default-features = false, features = ["json", "charset", "http2", "native-tls"] }
-chrono = { version = "0.4", features = ["serde"] }
-chrono-tz = "0.10"
-uuid = { version = "1", features = ["v4"] }
+# chrono is unmaintained (RUSTSEC-2026-0543); jiff is the maintained
+# successor — Timestamp (RFC3339 serde) + tz database in one crate.
+jiff = { version = "1", features = ["serde"] }
 tracing = "0.1"
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
@@ -39,6 +38,18 @@ tower = { version = "0.5", features = ["util"] }
 # WS client for the phone-emulator P2P scenario (already in the lock file
 # via axum's ws stack — no new native deps).
 tokio-tungstenite = "0.29"
+
+# TLS per-target, same split as GSV: reqwest 0.13 default TLS is
+# rustls+aws-lc, which needs NASM on windows-gnu → on Windows keep
+# native-tls = schannel. Off Windows, native-tls would pull the OpenSSL
+# C stack (openssl-sys) into the Linux/Docker build → rustls. The Docker
+# builder needs cmake for aws-lc-sys; runtime roots come from the system
+# CA store via rustls-platform-verifier (ca-certificates stays).
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["json", "charset", "http2", "native-tls"] }
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["json", "charset", "http2", "rustls"] }
 
 [[bin]]
 name = "telenetis-live"

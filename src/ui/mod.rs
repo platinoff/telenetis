@@ -139,7 +139,7 @@ async fn api_snapshot(
 
     Json(json!({
         "v": 1,
-        "ts": chrono::Utc::now().timestamp_millis(),
+        "ts": jiff::Timestamp::now().as_millisecond(),
         "status": {
             "online": state.is_online(),
             "jail_id": state.jail_id(),
@@ -241,7 +241,7 @@ fn wire_flows(flows: &[crate::state::FlowEvent]) -> Vec<serde_json::Value> {
         .iter()
         .map(|f| {
             json!({
-                "ts": f.ts.to_rfc3339(),
+                "ts": f.ts.to_string(),
                 "jail_id": f.jail_id,
                 "action": f.action,
                 "detail": f.detail,
@@ -267,12 +267,12 @@ struct VerifyQuery {
 fn freshness_now(client_auth_date: Option<i64>) -> i64 {
     #[cfg(test)]
     {
-        client_auth_date.unwrap_or_else(|| chrono::Utc::now().timestamp())
+        client_auth_date.unwrap_or_else(|| jiff::Timestamp::now().as_second())
     }
     #[cfg(not(test))]
     {
         let _ = client_auth_date;
-        chrono::Utc::now().timestamp()
+        jiff::Timestamp::now().as_second()
     }
 }
 
@@ -1734,7 +1734,7 @@ async fn serve_disk(
     }
     state
         .push_download(crate::state::DownloadEvent {
-            ts: chrono::Utc::now(),
+            ts: jiff::Timestamp::now(),
             peer: peer
                 .map(|ip| ip.to_string())
                 .unwrap_or_else(|| "?".to_string()),
@@ -1985,7 +1985,7 @@ mod tests {
         // returned verbatim, and an empty one falls back to ~now.
         assert_eq!(freshness_now(Some(1_750_000_010)), 1_750_000_010);
         let fallback = freshness_now(None);
-        assert!((chrono::Utc::now().timestamp() - fallback).abs() < 5);
+        assert!((jiff::Timestamp::now().as_second() - fallback).abs() < 5);
     }
 
     // ---- band 218 (plan P4) board action endpoints ----
@@ -2826,7 +2826,7 @@ mod tests {
             .await;
         state
             .push_flow(crate::state::FlowEvent {
-                ts: chrono::Utc::now(),
+                ts: jiff::Timestamp::now(),
                 jail_id: "jail-02".to_string(),
                 action: "presence".to_string(),
                 detail: "heartbeat".to_string(),
@@ -2841,7 +2841,7 @@ mod tests {
                 agent: "orchestrator".to_string(),
                 rank: 7,
                 status: crate::state::WorkerStatus::Ready,
-                last_heartbeat: chrono::Utc::now(),
+                last_heartbeat: jiff::Timestamp::now(),
                 timezone: "UTC".to_string(),
             })
             .await;
@@ -3679,7 +3679,7 @@ mod tests {
         for i in 0..1005 {
             state
                 .push_download(crate::state::DownloadEvent {
-                    ts: chrono::Utc::now(),
+                    ts: jiff::Timestamp::now(),
                     peer: "192.168.2.5".to_string(),
                     file: format!("m{i}.gguf"),
                     bytes: 100,

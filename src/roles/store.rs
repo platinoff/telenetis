@@ -55,7 +55,7 @@ impl RoleStore {
             RoleEntry {
                 jail_id: jail_id.to_string(),
                 role,
-                assigned_at: chrono::Utc::now().to_rfc3339(),
+                assigned_at: jiff::Timestamp::now().to_string(),
             },
         );
     }

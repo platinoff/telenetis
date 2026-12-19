@@ -1,6 +1,6 @@
 use crate::config::Config;
 use crate::roles::store::{Role, RoleStore};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -12,7 +12,7 @@ pub struct BusEnvelope {
     pub kind: String,
     pub body: String,
     pub from: String,
-    pub ts: DateTime<Utc>,
+    pub ts: Timestamp,
     pub data: Option<serde_json::Value>,
 }
 
@@ -25,7 +25,7 @@ pub struct WorkerPresence {
     pub agent: String,
     pub rank: u8,
     pub status: WorkerStatus,
-    pub last_heartbeat: DateTime<Utc>,
+    pub last_heartbeat: Timestamp,
     pub timezone: String,
 }
 
@@ -49,7 +49,7 @@ pub struct TicketRow {
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct FlowEvent {
-    pub ts: DateTime<Utc>,
+    pub ts: Timestamp,
     pub jail_id: String,
     pub action: String,
     pub detail: String,
@@ -59,7 +59,7 @@ pub struct FlowEvent {
 /// Answers "which IP downloaded the model" without touching access logs.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct DownloadEvent {
-    pub ts: DateTime<Utc>,
+    pub ts: Timestamp,
     /// Direct TCP peer IP (`?` when the extractor is absent, e.g. tests).
     pub peer: String,
     pub file: String,
@@ -321,7 +321,7 @@ pub fn worker_presence(
         agent: agent.to_string(),
         rank,
         status,
-        last_heartbeat: chrono::Utc::now(),
+        last_heartbeat: Timestamp::now(),
         timezone: "UTC".to_string(),
     }
 }
@@ -360,7 +360,7 @@ mod tests {
         for i in 0..1005 {
             state
                 .push_flow(FlowEvent {
-                    ts: Utc::now(),
+                    ts: Timestamp::now(),
                     jail_id: "jail".to_string(),
                     action: format!("action_{}", i),
                     detail: "detail".to_string(),
@@ -395,7 +395,7 @@ mod tests {
                 agent: "orchestrator".to_string(),
                 rank: 5,
                 status: WorkerStatus::Ready,
-                last_heartbeat: Utc::now(),
+                last_heartbeat: Timestamp::now(),
                 timezone: "UTC".to_string(),
             })
             .await;

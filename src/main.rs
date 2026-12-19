@@ -108,11 +108,21 @@ async fn main() {
         .layer(middleware::from_fn(security_headers_middleware))
         .layer(telenetis::security::limit_layer());
 
-    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", config.port))
+    let host = telenetis::config::bind_host_from_env();
+    for warning in telenetis::config::startup_warnings(
+        &host,
+        config.port,
+        config.webhook_url.as_deref(),
+        config.webhook_secret.is_some(),
+        config.tunnel_enabled,
+    ) {
+        tracing::warn!("{warning}");
+    }
+    let listener = tokio::net::TcpListener::bind(format!("{host}:{}", config.port))
         .await
         .expect("failed to bind TCP listener");
 
-    tracing::info!("Telenetis starting on port {}", config.port);
+    tracing::info!("Telenetis starting on {host}:{}", config.port);
     // ConnectInfo feeds the proxy POST gate (direct peer address).
     #[cfg(feature = "topcoat-ui")]
     {

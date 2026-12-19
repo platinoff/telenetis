@@ -17,7 +17,7 @@ const USER_A: &str = "{\"id\":279058397,\"first_name\":\"EmuA\",\"language_code\
 const USER_B: &str = "{\"id\":279058398,\"first_name\":\"EmuB\",\"language_code\":\"uk\"}";
 
 fn now_unix() -> i64 {
-    chrono::Utc::now().timestamp()
+    jiff::Timestamp::now().as_second()
 }
 
 fn phone_config(gsv_url: String) -> Config {
