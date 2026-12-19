@@ -1,0 +1,49 @@
+---
+description: Rust-first, one band one commit, cargo xtask gate with deny, scoped staging
+globs: "{src/**,tests/**,Cargo.toml,deny.toml,.cursor/rules/**}"
+alwaysApply: false
+---
+
+# Rust-first band workflow
+
+- Runtime, API, tests and scripts are Rust (edition 2021,
+  tokio + axum, serde, tracing): `tests/*.rs`, automation via
+  `cargo xtask` (std-only `src/bin/telenetis_xtask.rs`).
+  **No Python product files**, no Java, no npm/Node hub, no
+  product `.sh`/`.ps1` harnesses. UI is thin HTML/CSS/JS glue
+  only; the optional Topcoat shell stays default-off and
+  exact-pinned while it is 0.x.
+- Search code with `rg`, not grep.
+- One band = at most 10 related tasks in this repo, finished with
+  **one commit**. Never fold several bands into one commit, and
+  never push mid-band.
+- Update `docs/HANDOFF_NEW_SESSION.md` in the same commit as the
+  work it describes: branch, gate numbers, what changed, what
+  remains, exact next band, open owner decisions listed apart
+  (license, LAN pinning, RS27-5).
+
+## Gate — one command
+
+```bash
+cargo xtask gate   # fmt --all --check → clippy --all-targets → cargo test → cargo-deny licenses+bans per graph
+```
+
+- The deny step checks each `deny.toml` `[graph]` target on its
+  own (windows-gnu schannel graph, linux-gnu rustls graph);
+  advisories stay visible but blocking belongs to the rustsec/OSV
+  radar. Deny SKIPs only when cargo-deny itself is not installed
+  (`cargo install cargo-deny`) — report SKIP as SKIP, never PASS.
+- Report the real numbers (tests passed/failed, clippy result,
+  deny per graph, gate seconds). There is no loc-audit/ratio
+  binary in this repo — do not invent one; keep the band
+  Rust+docs so the ratio cannot regress.
+
+## Git hygiene
+
+- Stage files **by name**; never `git add -A`.
+- Never stage `.env*`, `*.pem` / `*.key`, or `data/*` except
+  `data/.gitkeep`.
+- Conventional Commits: `<type>(<scope>): <subject>`, with a body
+  naming what changed and which cargo commands actually ran.
+- No amend after push, no force-push, no `--no-verify` unless the
+  owner asks.

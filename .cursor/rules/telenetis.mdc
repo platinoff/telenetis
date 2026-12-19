@@ -1,0 +1,72 @@
+---
+description: telenetis product rules — commutation plugin, TLS split, Docker data, license pending, LAN warnings
+alwaysApply: true
+---
+
+# telenetis (product only)
+
+Canon order: GSV hub `AGENTS.md` first, then this repo's `AGENTS.md`
+and `docs/HANDOFF_NEW_SESSION.md`. These rules cover this product
+only; do not copy the GSV VDT kit, `.agents/skills/`, or User-scope
+Cursor MCP into this tree. Folder MCP only (`.cursor/mcp.json` →
+hub `gsv_mcp_openbot`).
+
+## Role — commutation plugin, not a second brain
+
+- Standalone Rust (Axum + Tokio) Telegram Mini App + Bot on
+  **port 9800**, bridging Telegram and the GSV hub (`:9999`).
+  It is a portable **commutation plugin**: do not grow it into the
+  orchestrator, do not add inference/tensor/KVM here, and do not
+  copy workflow product files from PoolAI (ideas only).
+- Grid calls go through the GSV hub (`/api/edge`), never `:8091`
+  off-box. Own git repo, own `target/`; no GSV target sharing.
+- Secrets (bot token, webhook secret, ngrok authtoken,
+  `GSV_EDGE_TOKEN`) live in the local gitignored `.env` / real env.
+  Never echo them, never stage `.env*`.
+
+## TLS per-target — openssl is banned
+
+- `reqwest` TLS is split by target in `Cargo.toml`, keep it that
+  way: **Windows** `native-tls` = schannel (rustls+aws-lc needs
+  NASM on windows-gnu); **off Windows** `rustls` (native-tls would
+  pull the OpenSSL C stack into the Linux/Docker build).
+- `openssl` / `openssl-sys` are banned in `deny.toml` `[bans]` on
+  both graphs — a tripwire, do not remove it to make a dep fit.
+  (`openssl-probe` in the linux graph is a pure-Rust CA helper,
+  not the openssl crate, and is not banned.)
+- Do not unify the TLS features across targets or enable
+  all-features in `deny.toml` `[graph]`; each shipping graph
+  (windows-gnu, linux-gnu) is checked as it actually compiles.
+
+## Docker — data lives in /app/data
+
+- Runtime data goes to the **`/app/data`** volume only
+  (`TELENETIS_ROLES_FILE=/app/data/roles.jsonl`,
+  `TELENETIS_LOG_DIR=/app/data/logs`); compiled-in defaults point
+  at the builder's `/build`, which does not exist at runtime.
+  Never write roles/logs into `/build` or the image layer.
+- Config/secrets come from env (`TELENETIS_*`), none baked into
+  the image. Builder needs `cmake` for aws-lc-sys; runtime keeps
+  `ca-certificates` for rustls roots.
+
+## License — owner decision pending
+
+- telenetis declares **no license yet**: no `LICENSE` file, no
+  `license` in `Cargo.toml`, `publish = false`, and
+  `[licenses.private] ignore = true` in `deny.toml` covering only
+  this unpublished crate. Do **not** invent or assume a license
+  (not even "the rest of the ecosystem is MIT").
+- When the owner picks one: add `LICENSE` + `license`, drop
+  `publish = false` and the private-ignore in one commit.
+
+## LAN surface — keep the warnings loud
+
+- Bind is LAN-first by design: `TELENETIS_HOST` defaults to
+  `0.0.0.0:9800`; read surfaces are public, mutations require
+  Telegram initData. Do not silently change that posture.
+- Keep the startup `SECURITY:` warnings: non-loopback bind,
+  webhook URL without `TELENETIS_WEBHOOK_SECRET`, and enabled
+  auto-tunnel (`TELENETIS_TUNNEL_ENABLED`). Production pins
+  `TELENETIS_HOST=127.0.0.1` behind a proxy and
+  `TELENETIS_TUNNEL_ENABLED=0` — that pinning is an owner call,
+  and auth on the read API is a separate owner band.
