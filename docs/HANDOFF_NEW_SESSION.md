@@ -1,5 +1,11 @@
 # Telenetis — HANDOFF (new session)
 
+## Банда автоматизації 2026-12-20 (Muse Linux): OpenCode конфіг V1→V2
+- `opencode.json` переведено у native V2 форму як GSV/LinFS: `skills` масивом (був об'єкт `skills.paths`), MCP під `mcp.servers` (був напряму `mcp.<name>`). Значення і Windows-шляхи `S:/rust/GSV/...` дослівно, код не чіпався.
+- Лишилось V1-конфігів в екосистемі після цієї банди: 7 sibling (poolAI, rebook, llama-rs, ORR_DESKTOP, adoreble_wifi, gsv-fruttyfly, rusty-engine), по одній банді на проєкт.
+- Гейт: див. коміт банди; SubQ Windows MSYS2 `cargo xtask gate`.
+
+
 
 ## Банда автоматизації 2026-12-19 (Muse Linux): власні Cursor rules
 - Додано мінімальний набір `.cursor/rules/` саме telenetis (3 файли, форма — як у rusty-engine, зміст не копійований): `telenetis.mdc` (alwaysApply: commutation plugin :9800, не оркестратор, grid тільки через GSV `/api/edge`, TLS per-target schannel Windows / rustls поза Windows, бан openssl/openssl-sys, Docker дані тільки `/app/data`, ліцензія — owner decision pending, не вигадувати, LAN-first + гучні `SECURITY:` warnings); `msys2-windows-gnu.mdc` (alwaysApply: MSYS2 bash, не PowerShell, пін `stable-x86_64-pc-windows-gnu` пливе з stable — без хардкоду версії, `RUSTUP_TOOLCHAIN` на Windows не експортувати, пастка порожнього user-name у PATH, npm/Node нема, Linux override `RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`); `rust-band-gate.mdc` (globs src/tests/Cargo/deny/rules: Rust-first edition 2021, одна банда ≤10 задач / один коміт, гейт `cargo xtask gate` з deny per-graph, handoff у тому ж коміті, стейджинг поіменно, ніколи `git add -A`).
