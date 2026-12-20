@@ -1,5 +1,10 @@
 # Telenetis — HANDOFF (new session)
 
+## Приймання `linux-port` 2026-12-20 (SubQ Windows, MSYS2): MERGED
+- `linux-port` (snapshot `a7ece47`: Muse 2026-12-18..20 — deny.toml, `.cursor/rules`, README/SECURITY/SVG, jiff, OpenCode V2) → `main` merge `6d4c843` (`--no-ff`). `linux-port` видалено локально й на remote, дерево чисте.
+- Windows-гейт `cargo xtask gate`: **PASS 121.5s** — fmt PASS 3.5s · clippy PASS 53.3s · test PASS **333 passed / 0 failed** (317 lib + 16 інтеграційних) · deny PASS обидва графи 9.9s+9.9s (windows-gnu + linux-gnu: `bans ok, licenses ok`; duplicate-warnings — warn за каноном).
+- Ліцензія telenetis, LAN-піни, RS27-5 — без змін, рішення власника.
+
 ## Банда автоматизації 2026-12-20 (Muse Linux): OpenCode конфіг V1→V2
 - `opencode.json` переведено у native V2 форму як GSV/LinFS: `skills` масивом (був об'єкт `skills.paths`), MCP під `mcp.servers` (був напряму `mcp.<name>`). Значення і Windows-шляхи `S:/rust/GSV/...` дослівно, код не чіпався.
 - Лишилось V1-конфігів в екосистемі після цієї банди: 7 sibling (poolAI, rebook, llama-rs, ORR_DESKTOP, adoreble_wifi, gsv-fruttyfly, rusty-engine), по одній банді на проєкт.
