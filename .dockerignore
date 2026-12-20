@@ -1,0 +1,7 @@
+# Build context hygiene: never ship host build artifacts, runtime
+# data, or secrets into the image. (.env reaches the container via
+# compose env_file, not the build context.)
+target/
+data/
+.env*
+.git/

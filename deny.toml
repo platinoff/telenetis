@@ -1,0 +1,76 @@
+# cargo-deny policy — telenetis (ecosystem pattern, modeled on GSV deny.toml).
+#
+# Checked per graph by `cargo deny --target <triple> check licenses bans`
+# for each [graph] target below, wired into `cargo xtask gate` (the deny
+# step runs automatically now that this file exists; it only SKIPs when
+# cargo-deny itself is not installed). A single combined run unifies
+# features across targets and invents phantom errors — e.g. the windows
+# native-tls feature plus linux unix edges — so each graph is checked on
+# its own. Stream separation, as in GSV:
+#   - licenses + bans -> the hard supply-chain gate
+#   - advisories      -> visible here; security blocking stays owned by
+#                        the rustsec/OSV radar (see SECURITY.md)
+
+[graph]
+# Both shipping graphs: windows-gnu (owner box, reqwest native-tls =
+# schannel) and linux-gnu (Docker/Linux, reqwest rustls + aws-lc).
+# all-features stays OFF (canon): the graphs must match what actually
+# compiles, not every optional dep in the lockfile (topcoat-ui is off).
+targets = [
+    "x86_64-pc-windows-gnu",
+    "x86_64-unknown-linux-gnu",
+]
+
+[licenses]
+# MIT / Apache-2.0 / BSD-3-Clause + companions actually present in the
+# windows-gnu / linux-gnu dependency graphs (cargo deny list):
+# BSL-1.0 (ryu), Unlicense (memchr, jiff), Unicode-3.0 (icu* family,
+# unicode-ident), ISC (linux rustls stack: rustls-webpki, untrusted,
+# aws-lc-rs, aws-lc-sys). BSD-2-Clause (zerocopy), CC0-1.0 and MIT-0
+# (dunce, aws-lc-sys) appear only as OR-alternatives next to MIT /
+# Apache-2.0, so they are deliberately not allowed on their own.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "BSL-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+]
+
+[licenses.private]
+# OWNER DECISION PENDING: telenetis itself declares no license (no
+# LICENSE file, no `license` in Cargo.toml) — choosing one is the
+# owner's call and this band does not invent one. Until then the crate
+# is marked `publish = false` (it is an app, not published to
+# crates.io), and this ignore covers ONLY that unpublished workspace
+# crate. Every dependency above is still license-checked. When the
+# owner picks a license: add LICENSE + `license` to Cargo.toml, drop
+# `publish = false`, and remove this ignore.
+ignore = true
+
+[bans]
+# Duplicate crates are a signal, not a build break — warn so the audit
+# reports them without failing the drain.
+multiple-versions = "warn"
+
+# The openssl C stack must never compile into telenetis on either graph.
+# Windows uses reqwest native-tls = schannel, Linux/Docker uses rustls;
+# openssl-sys would pull a vendored OpenSSL build (needs perl/NASM on
+# the owner box, libssl in the Docker builder). openssl was already
+# driven out of the linux graph by the per-target TLS split — this ban
+# is the tripwire if a dep ever hard-depends on it for either target.
+# (openssl-probe, a pure-Rust CA-path helper in the linux graph, is not
+# the openssl crate and is not banned.)
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+]
+
+[advisories]
+# Security blocking belongs to the rustsec/OSV radar. cargo-deny keeps
+# advisory findings visible here (default lint levels); the gate keys
+# on license/ban errors only, so the two radars never fight over the
+# same failure. Run manually with:
+#   cargo deny --target <triple> check advisories

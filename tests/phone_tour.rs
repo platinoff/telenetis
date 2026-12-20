@@ -12,7 +12,7 @@ const BOT_TOKEN: &str = "test";
 const USER_A: &str = "{\"id\":279058397,\"first_name\":\"TourA\",\"language_code\":\"en\"}";
 
 fn now_unix() -> i64 {
-    chrono::Utc::now().timestamp()
+    jiff::Timestamp::now().as_second()
 }
 
 fn tour(msg: &str) {

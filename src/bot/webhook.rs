@@ -3,7 +3,7 @@ use crate::bot::mini_app::mini_app_url;
 use crate::bot::telegram::TelegramBot;
 use crate::state::{AppState, FlowEvent};
 use axum::{extract::State, http::StatusCode, routing::post, Json, Router};
-use chrono::Utc;
+use jiff::Timestamp;
 use serde_json::Value;
 
 pub fn router(state: AppState) -> Router {
@@ -102,7 +102,7 @@ pub async fn warm_start(state: &AppState) -> usize {
     let count = state.tickets().await.len();
     state
         .push_flow(FlowEvent {
-            ts: Utc::now(),
+            ts: Timestamp::now(),
             jail_id: state.jail_id().to_string(),
             action: "cold_start".to_string(),
             detail: format!("prefetch synced={synced} tickets={count}"),
@@ -155,7 +155,7 @@ pub async fn process_update(state: &AppState, update: &Value) {
 
                 state
                     .push_flow(FlowEvent {
-                        ts: Utc::now(),
+                        ts: Timestamp::now(),
                         jail_id: state.jail_id().to_string(),
                         action: "telegram_message".to_string(),
                         detail: format!("chat={} from={} cmd={}", chat_id, from, text),
@@ -248,7 +248,7 @@ pub async fn process_update(state: &AppState, update: &Value) {
                 .unwrap_or("");
             state
                 .push_flow(FlowEvent {
-                    ts: Utc::now(),
+                    ts: Timestamp::now(),
                     jail_id: state.jail_id().to_string(),
                     action: "callback_query".to_string(),
                     detail: data.to_string(),
@@ -258,7 +258,7 @@ pub async fn process_update(state: &AppState, update: &Value) {
         UpdateKind::MyChatMember => {
             state
                 .push_flow(FlowEvent {
-                    ts: Utc::now(),
+                    ts: Timestamp::now(),
                     jail_id: state.jail_id().to_string(),
                     action: "my_chat_member".to_string(),
                     detail: "membership update".to_string(),

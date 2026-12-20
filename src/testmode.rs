@@ -46,7 +46,7 @@ impl ConsentStore {
                 ConsentEntry {
                     user_id: id,
                     on: true,
-                    updated_at: chrono::Utc::now().to_rfc3339(),
+                    updated_at: jiff::Timestamp::now().to_string(),
                 },
             );
         } else {

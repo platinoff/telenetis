@@ -30,6 +30,68 @@ pub struct Config {
     pub ngrok_bin: Option<String>,
 }
 
+/// Bind host for the HTTP listener (`TELENETIS_HOST`). Default stays
+/// `0.0.0.0` (band 233 LAN-first: phones on the LAN must reach the Mini
+/// App), but the operator can now pin loopback with
+/// `TELENETIS_HOST=127.0.0.1` when a reverse proxy / tunnel front door is
+/// the only intended entry — read surfaces are public by design, so
+/// reachability of the port is read access (see SECURITY.md).
+pub fn bind_host_from_env() -> String {
+    env::var("TELENETIS_HOST")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "0.0.0.0".to_string())
+}
+
+/// True when `host` only accepts local connections (`127.0.0.0/8`, `::1`,
+/// `localhost`). Anything else — including `0.0.0.0`/`::` — is LAN-visible.
+pub fn is_loopback_host(host: &str) -> bool {
+    let h = host.trim().trim_start_matches('[').trim_end_matches(']');
+    h.eq_ignore_ascii_case("localhost")
+        || h.parse::<std::net::IpAddr>()
+            .map(|ip| ip.is_loopback())
+            .unwrap_or(false)
+}
+
+/// Loud, greppable startup warnings for the LAN exposure posture. Pure so
+/// the wording/conditions are unit-tested; `main` logs each line at WARN.
+pub fn startup_warnings(
+    host: &str,
+    port: u16,
+    webhook_url: Option<&str>,
+    webhook_secret_set: bool,
+    tunnel_enabled: bool,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    if !is_loopback_host(host) {
+        out.push(format!(
+            "SECURITY: listening on {host}:{port} (non-loopback) — read surfaces \
+             (/api/status, /api/snapshot, /ws, /events, /tracker) are public to \
+             anyone who can reach this port; mutations still require Telegram \
+             initData. Keep it on a trusted LAN, or set TELENETIS_HOST=127.0.0.1 \
+             behind a TLS reverse proxy. Never expose raw to the internet."
+        ));
+    }
+    if webhook_url.is_some() && !webhook_secret_set {
+        out.push(
+            "SECURITY: TELENETIS_WEBHOOK_URL is set but TELENETIS_WEBHOOK_SECRET \
+             is not — inbound /webhook POSTs are accepted unauthenticated \
+             (forged Telegram updates). Set the secret or use long polling."
+                .to_string(),
+        );
+    }
+    if tunnel_enabled {
+        out.push(
+            "SECURITY: auto-tunnel is enabled (TELENETIS_TUNNEL_ENABLED) — an \
+             ngrok front door may publish this port publicly. Set \
+             TELENETIS_TUNNEL_ENABLED=0 unless you need the dev tunnel."
+                .to_string(),
+        );
+    }
+    out
+}
+
 impl Config {
     pub fn from_env() -> Self {
         Self {
@@ -119,5 +181,38 @@ mod tests {
         assert_eq!(cfg.gsv_url, "http://127.0.0.1:9999");
         assert_eq!(cfg.poolai_url, "http://127.0.0.1:8091");
         assert!(cfg.webhook_url.is_none());
+    }
+
+    #[test]
+    fn loopback_host_detection() {
+        for h in ["127.0.0.1", "127.5.0.9", "::1", "[::1]", "localhost"] {
+            assert!(is_loopback_host(h), "{h}");
+        }
+        for h in ["0.0.0.0", "::", "192.168.1.10", "example.com", ""] {
+            assert!(!is_loopback_host(h), "{h}");
+        }
+    }
+
+    #[test]
+    fn bind_host_defaults_to_lan_and_honours_env() {
+        let _guard = ENV_GUARD.lock().unwrap();
+        std::env::remove_var("TELENETIS_HOST");
+        assert_eq!(bind_host_from_env(), "0.0.0.0");
+        std::env::set_var("TELENETIS_HOST", "127.0.0.1");
+        assert_eq!(bind_host_from_env(), "127.0.0.1");
+        std::env::remove_var("TELENETIS_HOST");
+    }
+
+    #[test]
+    fn startup_warnings_cover_lan_webhook_and_tunnel() {
+        let w = startup_warnings("0.0.0.0", 9800, Some("https://x.example"), false, true);
+        assert_eq!(w.len(), 3);
+        assert!(w[0].contains("TELENETIS_HOST=127.0.0.1"));
+        assert!(w[1].contains("TELENETIS_WEBHOOK_SECRET"));
+        assert!(w[2].contains("TELENETIS_TUNNEL_ENABLED=0"));
+        // Locked-down posture: loopback, secret set, tunnel off ⇒ silent.
+        assert!(
+            startup_warnings("127.0.0.1", 9800, Some("https://x.example"), true, false).is_empty()
+        );
     }
 }

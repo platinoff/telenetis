@@ -1,7 +1,7 @@
 use crate::bot::telegram::TelegramBot;
 use crate::gsv::client::GsvClient;
 use crate::state::{BusEnvelope, FlowEvent, WorkerPresence, WorkerStatus};
-use chrono::Utc;
+use jiff::Timestamp;
 
 fn classify_envelope_kind(kind: &str) -> &'static str {
     match kind {
@@ -80,7 +80,7 @@ fn presence_from_envelope(value: &serde_json::Value) -> Option<WorkerPresence> {
             .to_string(),
         rank: rank_id_to_level(rank_id),
         status: WorkerStatus::Ready,
-        last_heartbeat: Utc::now(),
+        last_heartbeat: Timestamp::now(),
         timezone: "UTC".to_string(),
     })
 }
@@ -122,7 +122,7 @@ pub async fn handle_bus_value(
         kind: kind.clone(),
         body: body.clone(),
         from: from.clone(),
-        ts: Utc::now(),
+        ts: Timestamp::now(),
         data: value.get("data").cloned(),
     };
 
@@ -137,7 +137,7 @@ pub async fn handle_bus_value(
     let detail = format!("[{}] {}: {}", body_kind, from, body);
     state
         .push_flow(FlowEvent {
-            ts: Utc::now(),
+            ts: Timestamp::now(),
             jail_id: from.clone(),
             action: body_kind.to_string(),
             detail,
@@ -386,7 +386,7 @@ mod tests {
             kind: "claim".to_string(),
             body: "claimed T-1".to_string(),
             from: "jail-02".to_string(),
-            ts: Utc::now(),
+            ts: Timestamp::now(),
             data: None,
         };
         let text = format_bus_for_telegram(&env);
@@ -402,7 +402,7 @@ mod tests {
             kind: "sync".to_string(),
             body: "syncing".to_string(),
             from: "jail-03".to_string(),
-            ts: Utc::now(),
+            ts: Timestamp::now(),
             data: Some(serde_json::json!({"hint": "memory-disk-speed"})),
         };
         let text = format_bus_for_telegram(&env);
