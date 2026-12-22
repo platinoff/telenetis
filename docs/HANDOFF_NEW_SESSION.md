@@ -1,5 +1,11 @@
 # Telenetis — HANDOFF (new session)
 
+## 2026-12-22 (SubQ Windows): `topcoat-ui` flipped to default
+- `topcoat-ui` тепер у `default`; `/board` віддає Topcoat-сторінку, решта маршрутів (API, статика, WS) проходять через `TowerRoute` до axum; міст `RemoteAddr` → `ConnectInfo` лишається.
+- `/board`: збережено axum-контракт — `Cache-Control: no-store` (Topcoat layer) і `<body class="platform-unknown">` (клас береться з `board.html`).
+- Parity-тести в `ui::tests::topcoat_parity`: head/body/body-class `/board` = axum-сторінка, no-store на обох; `/health` через Topcoat = axum.
+- `cargo xtask gate` PASS 52.8s (fmt/clippy/test/deny).
+
 ## Приймання `linux-port` 2026-12-20 (SubQ Windows, MSYS2): MERGED
 - `linux-port` (snapshot `a7ece47`: Muse 2026-12-18..20 — deny.toml, `.cursor/rules`, README/SECURITY/SVG, jiff, OpenCode V2) → `main` merge `6d4c843` (`--no-ff`). `linux-port` видалено локально й на remote, дерево чисте.
 - Windows-гейт `cargo xtask gate`: **PASS 121.5s** — fmt PASS 3.5s · clippy PASS 53.3s · test PASS **333 passed / 0 failed** (317 lib + 16 інтеграційних) · deny PASS обидва графи 9.9s+9.9s (windows-gnu + linux-gnu: `bans ok, licenses ok`; duplicate-warnings — warn за каноном).

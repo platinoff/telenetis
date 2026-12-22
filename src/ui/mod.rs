@@ -1856,6 +1856,105 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::OK);
     }
 
+    /// RS27 Topcoat parity: the flipped default keeps the axum page bytes,
+    /// its `no-store` header, and the axum API reachable through the wrapper.
+    #[cfg(feature = "topcoat-ui")]
+    mod topcoat_parity {
+        use super::*;
+        use topcoat::router::{request::Request as TopcoatRequest, to_bytes, Body as TopcoatBody};
+
+        async fn axum_get(uri: &str) -> (u16, Option<String>, String) {
+            let resp = router(test_state())
+                .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let status = resp.status().as_u16();
+            let cache = resp
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            (status, cache, String::from_utf8_lossy(&bytes).into_owned())
+        }
+
+        async fn topcoat_get(uri: &str) -> (u16, Option<String>, String) {
+            let router = crate::ui::topcoat_ui::topcoat_router(router(test_state()));
+            let resp = router
+                .handle(
+                    TopcoatRequest::builder()
+                        .uri(uri)
+                        .body(TopcoatBody::empty())
+                        .unwrap(),
+                )
+                .await;
+            let status = resp.status().as_u16();
+            let cache = resp
+                .headers()
+                .get("cache-control")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            let bytes = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+            (status, cache, String::from_utf8_lossy(&bytes).into_owned())
+        }
+
+        fn head_inner(html: &str) -> &str {
+            let start = html.find("<head>").map(|i| i + "<head>".len()).unwrap_or(0);
+            let end = html.find("</head>").unwrap_or(html.len());
+            &html[start..end]
+        }
+
+        fn body_inner(html: &str) -> &str {
+            let start = html
+                .find("<body")
+                .and_then(|i| html[i..].find('>').map(|j| i + j + 1))
+                .unwrap_or(0);
+            let end = html.find("</body>").unwrap_or(html.len());
+            &html[start..end]
+        }
+
+        #[tokio::test]
+        async fn topcoat_board_matches_the_axum_page() {
+            let (ax_status, ax_cache, ax_body) = axum_get("/board").await;
+            let (tc_status, tc_cache, tc_body) = topcoat_get("/board").await;
+            assert_eq!(ax_status, 200);
+            assert_eq!(tc_status, 200);
+            assert_eq!(ax_cache.as_deref(), Some("no-store"));
+            assert_eq!(
+                tc_cache.as_deref(),
+                Some("no-store"),
+                "Topcoat must keep the axum no-store header"
+            );
+            assert_eq!(
+                head_inner(&tc_body),
+                head_inner(&ax_body),
+                "head content must match the axum page"
+            );
+            assert_eq!(
+                body_inner(&tc_body),
+                body_inner(&ax_body),
+                "body content must match the axum page"
+            );
+            assert!(
+                tc_body.contains("<body class=\"platform-unknown\">"),
+                "body class must match the axum page: {tc_body}"
+            );
+        }
+
+        #[tokio::test]
+        async fn topcoat_outer_router_keeps_axum_routes() {
+            let (ax_status, _, ax_body) = axum_get("/health").await;
+            let (tc_status, _, tc_body) = topcoat_get("/health").await;
+            assert_eq!(tc_status, ax_status);
+            assert_eq!(
+                tc_body, ax_body,
+                "pass-through must not rewrite the axum API"
+            );
+        }
+    }
+
     #[tokio::test]
     async fn app_page_keeps_html_content_type_through_headers() {
         use crate::security::auth::security_headers;
